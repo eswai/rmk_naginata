@@ -307,3 +307,12 @@ fn in_layer_ng_off_chord() {
     assert!(ops.contains(&OutputOp::NaginataOff));
     assert!(ops.contains(&OutputOp::Press(HidKey::Lang2)));
 }
+
+#[test]
+fn os_mode_u8_roundtrip() {
+    for mode in [OsMode::Win, OsMode::Mac, OsMode::Linux] {
+        assert_eq!(OsMode::from_u8(mode.to_u8()), Some(mode));
+    }
+    assert_eq!(OsMode::from_u8(3), None);
+    assert_eq!(OsMode::from_u8(0xFF), None);
+}

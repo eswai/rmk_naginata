@@ -1,13 +1,17 @@
-use defmt::info;
+use defmt::{info, warn};
 use embassy_futures::select::{Either3, select3};
 use embassy_time::{Duration, Instant, Timer};
 use naginata_core::{HidKey, NaginataConfig, NaginataEngine, NgKey, OsMode, OutputBuf, OutputOp};
 use rmk::channel::USB_REPORT_CHANNEL;
 use rmk::event::{ActionEvent, KeyboardEvent, ModifierEvent, SubscribableEvent, publish_event_async};
 use rmk::hid::{KeyboardReport, Report};
+use rmk::storage::{read_user_data, store_user_data};
 use rmk::types::action::Action;
 
 use crate::keymap::{NGOFF_KEY_COL, NGOFF_KEY_ROW, USER_NG_SHOS, USER_NGSW_LNX, USER_NGSW_MAC, USER_NGSW_WIN};
+
+/// RMK user-data storage slot used to persist the selected `OsMode`.
+const USER_DATA_SLOT_OS_MODE: u8 = 0;
 
 /// Inter-key delay (ms) between HID press/release reports to ensure host OS
 /// processes rapid kana/edit sequences reliably without dropping or reordering keys.
@@ -48,6 +52,14 @@ impl NaginataProcessor {
     pub async fn run(&mut self) -> ! {
         let mut action_sub = ActionEvent::subscriber();
         let mut mod_sub = ModifierEvent::subscriber();
+
+        if let Some(data) = read_user_data(USER_DATA_SLOT_OS_MODE).await
+            && let Some(&raw) = data.first()
+            && let Some(os_mode) = OsMode::from_u8(raw)
+        {
+            info!("Restored Naginata OS -> {}", os_mode_name(os_mode));
+            self.engine.switch_os(os_mode);
+        }
 
         loop {
             let deadline = self.engine.next_deadline_ms();
@@ -96,20 +108,17 @@ impl NaginataProcessor {
             Action::User(id) => match id {
                 USER_NGSW_WIN => {
                     if pressed {
-                        info!("Naginata OS -> Win");
-                        self.engine.switch_os(OsMode::Win);
+                        self.switch_and_persist_os(OsMode::Win).await;
                     }
                 }
                 USER_NGSW_MAC => {
                     if pressed {
-                        info!("Naginata OS -> Mac");
-                        self.engine.switch_os(OsMode::Mac);
+                        self.switch_and_persist_os(OsMode::Mac).await;
                     }
                 }
                 USER_NGSW_LNX => {
                     if pressed {
-                        info!("Naginata OS -> Linux");
-                        self.engine.switch_os(OsMode::Linux);
+                        self.switch_and_persist_os(OsMode::Linux).await;
                     }
                 }
                 USER_NG_SHOS => {
@@ -125,6 +134,17 @@ impl NaginataProcessor {
                 }
             },
             _ => {}
+        }
+    }
+
+    async fn switch_and_persist_os(&mut self, os_mode: OsMode) {
+        info!("Naginata OS -> {}", os_mode_name(os_mode));
+        self.engine.switch_os(os_mode);
+        if store_user_data(USER_DATA_SLOT_OS_MODE, &[os_mode.to_u8()])
+            .await
+            .is_err()
+        {
+            warn!("Failed to persist Naginata OS mode");
         }
     }
 
@@ -222,5 +242,13 @@ impl NaginataProcessor {
             keycodes: self.out_keys,
         };
         USB_REPORT_CHANNEL.send(Report::KeyboardReport(report)).await;
+    }
+}
+
+const fn os_mode_name(os_mode: OsMode) -> &'static str {
+    match os_mode {
+        OsMode::Win => "Win",
+        OsMode::Mac => "Mac",
+        OsMode::Linux => "Linux",
     }
 }

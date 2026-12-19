@@ -292,10 +292,26 @@ impl HidKey {
 
 /// Target host OS mode for edit-mode shortcuts, IME keys, and Unicode input.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
 pub enum OsMode {
-    Win,
-    Mac,
-    Linux,
+    Win = 0,
+    Mac = 1,
+    Linux = 2,
+}
+
+impl OsMode {
+    pub const fn to_u8(self) -> u8 {
+        self as u8
+    }
+
+    pub const fn from_u8(v: u8) -> Option<Self> {
+        match v {
+            0 => Some(Self::Win),
+            1 => Some(Self::Mac),
+            2 => Some(Self::Linux),
+            _ => None,
+        }
+    }
 }
 
 /// Output operations produced by `NaginataEngine`.

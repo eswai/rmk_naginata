@@ -12,7 +12,7 @@ bench = false
 
 [dependencies]
 naginata-core = { path = "../naginata-core" }
-rmk = { git = "https://github.com/rmk-rs/rmk", default-features = false, features = ["rp2040", "defmt", "watchdog"] }
+rmk = { git = "https://github.com/rmk-rs/rmk", default-features = false, features = ["rp2040", "defmt", "watchdog", "storage"] }
 
 embassy-executor = { version = "0.10", features = [
     "defmt",

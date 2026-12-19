@@ -144,7 +144,10 @@ rmk_naginata/
 
 ## 6. RMK 統合・非同期実行設計 (`naginata_proc.rs`)
 
-* `main.rs` で `embassy_futures::join::join(run_all!(matrix, usb_transport, keyboard, watchdog_runner), naginata_proc.run())` により RMK コアと並列実行する。
+* `main.rs` で `embassy_futures::join::join(run_all!(matrix, storage, usb_transport, keyboard, watchdog_runner), naginata_proc.run())` により RMK コア・ストレージタスクと並列実行する。
+* **OS 設定の Flash 永続化**: RMK の `storage` feature（RP2040 内蔵 2MB Flash の末尾 2 セクタ / 8KB、`StorageConfig::default()`）を有効化し、ユーザーデータスロット `0` (`USER_DATA_SLOT_OS_MODE`) を使用して `OsMode`（`Win = 0`, `Mac = 1`, `Linux = 2`）を永続化する。
+  * 起動時: `NaginataProcessor::run()` のイベントループ開始前に `rmk::storage::read_user_data(0)` で読み込み、保存値があれば `switch_os()` で復元する（未保存時はデフォルト `OsMode::Mac`）。
+  * 切替時: `USER_NGSW_WIN` / `USER_NGSW_MAC` / `USER_NGSW_LNX` 押下時に `rmk::storage::store_user_data(0, &[os_mode.to_u8()])` で非同期に Flash へ保存する。
 * `select3` で以下の 3 イベントを待ち受ける:
   1. `ActionEvent`: `DefaultLayer(0/1)` および `Action::User(id)` を処理。
   2. `ModifierEvent`: 物理修飾キー状態 `host_mods` を追跡。
@@ -178,6 +181,5 @@ python3 scripts/elf2uf2.py \
 
 ## 8. 今後の拡張候補
 
-* **OS 設定の Flash 永続化**: RMK の `storage` feature と連携し、再起動後も最後に選択した OS を維持する。
 * **タイミングパラメータの実機調整**: `min_overlap_ms` (現在 50ms)、`KEY_DELAY_MS` (現在 2ms)、`unicode_delay_ms` (現在 5ms) の最適化。
 * **BLE / 分割キーボード対応**: BLE の接続間隔を考慮した送信キュー制御、分割時の Central 側一元処理。

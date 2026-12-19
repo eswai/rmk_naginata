@@ -7,14 +7,16 @@ mod naginata_proc;
 use defmt::info;
 use defmt_rtt as _;
 use embassy_executor::Spawner;
-use embassy_rp::bind_interrupts;
+use embassy_rp::flash::Flash;
 use embassy_rp::gpio::{Input, Level, Output, Pull};
-use embassy_rp::peripherals::USB;
+use embassy_rp::mode::Async;
+use embassy_rp::peripherals::{DMA_CH0, USB};
 use embassy_rp::usb::{Driver, InterruptHandler};
+use embassy_rp::{bind_interrupts, dma};
 use embassy_time::Duration;
 use naginata_core::OsMode;
 use panic_probe as _;
-use rmk::config::{BehaviorConfig, DeviceConfig, PositionalConfig};
+use rmk::config::{BehaviorConfig, DeviceConfig, PositionalConfig, StorageConfig};
 use rmk::debounce::default_debouncer::DefaultDebouncer;
 use rmk::keyboard::Keyboard;
 use rmk::keyboard::combo::Combo;
@@ -22,22 +24,26 @@ use rmk::matrix::Matrix;
 use rmk::types::combo::Combo as ComboConfig;
 use rmk::usb::UsbTransport;
 use rmk::watchdog::Rp2040Watchdog;
-use rmk::{KeymapData, df, initialize_keymap, k, run_all};
+use rmk::{KeymapData, df, initialize_keymap_and_storage, k, run_all};
 
 use crate::keymap::{COL, ROW};
 use crate::naginata_proc::NaginataProcessor;
 
 bind_interrupts!(struct Irqs {
     USBCTRL_IRQ => InterruptHandler<USB>;
+    DMA_IRQ_0 => dma::InterruptHandler<DMA_CH0>;
 });
+
+const FLASH_SIZE: usize = 2 * 1024 * 1024;
 
 #[embassy_executor::main]
 async fn main(_spawner: Spawner) {
     info!("RMK Naginata v18 (RP2040) starting...");
-    let p = embassy_rp::init(Default::default());
-    let serial_number = rmk::config::rp2040_serial_number(p.FLASH);
+    let mut p = embassy_rp::init(Default::default());
+    let serial_number = rmk::config::rp2040_serial_number(p.FLASH.reborrow());
 
     let driver = Driver::new(p.USB, Irqs);
+    let flash = Flash::<Async, FLASH_SIZE>::new(p.FLASH, p.DMA_CH0, Irqs);
 
     // Hardware pin configuration matching eswai/kmk_naginata Raspberry_Pi_Pico/code.py:
     //   diode_orientation = COL2ROW (input = row_pins, output = col_pins)
@@ -83,7 +89,15 @@ async fn main(_spawner: Spawner) {
     behavior_config.combo.combos[1] = Some(Combo::new(ComboConfig::new([k!(F), k!(G)], df!(0), Some(0))));
 
     let per_key_config = PositionalConfig::default();
-    let keymap = initialize_keymap(&mut keymap_data, &mut behavior_config, &per_key_config).await;
+    let storage_config = StorageConfig::default();
+    let (keymap, mut storage) = initialize_keymap_and_storage(
+        &mut keymap_data,
+        flash,
+        &storage_config,
+        &mut behavior_config,
+        &per_key_config,
+    )
+    .await;
 
     // COL2ROW = true
     let debouncer = DefaultDebouncer::new();
@@ -95,7 +109,7 @@ async fn main(_spawner: Spawner) {
 
     // Run RMK tasks concurrently with NaginataProcessor
     embassy_futures::join::join(
-        run_all!(matrix, usb_transport, keyboard, watchdog_runner),
+        run_all!(matrix, storage, usb_transport, keyboard, watchdog_runner),
         naginata_proc.run(),
     )
     .await;
