@@ -38,3 +38,16 @@ python3 scripts/elf2uf2.py \
   - `I` 位置: Linux (`NGSW_LNX`)
   - `O` 位置: 現在の OS 名を出力 (`NG_SHOS`)
 - **ブートローダ起動**: `LOWER + RAISE` + 左上（`Q` 位置）
+
+## ライセンス
+
+このリポジトリのコードは、以下のいずれかのライセンスの下で提供されます（`MIT OR Apache-2.0`）。
+
+- [MIT License](LICENSE-MIT)
+- [Apache License, Version 2.0](LICENSE-APACHE)
+
+### クレジット
+
+- 「薙刀式」は大岡俊彦氏が考案した日本語かな入力配列です。本リポジトリのライセンスは実装コードを対象としています。
+- ファームウェア基盤には [RMK](https://github.com/rmk-rs/rmk) を使用しています。
+
