@@ -36,14 +36,36 @@ pub enum NgKey {
     Sft2 = 31,
 }
 
+pub const B_Q: u32 = 1 << 0;
+pub const B_W: u32 = 1 << 1;
+pub const B_E: u32 = 1 << 2;
+pub const B_R: u32 = 1 << 3;
+pub const B_T: u32 = 1 << 4;
+pub const B_Y: u32 = 1 << 5;
+pub const B_U: u32 = 1 << 6;
+pub const B_I: u32 = 1 << 7;
+pub const B_O: u32 = 1 << 8;
+pub const B_P: u32 = 1 << 9;
+pub const B_A: u32 = 1 << 10;
+pub const B_S: u32 = 1 << 11;
 pub const B_D: u32 = 1 << 12;
 pub const B_F: u32 = 1 << 13;
+pub const B_G: u32 = 1 << 14;
+pub const B_H: u32 = 1 << 15;
 pub const B_J: u32 = 1 << 16;
 pub const B_K: u32 = 1 << 17;
+pub const B_L: u32 = 1 << 18;
+pub const B_SCLN: u32 = 1 << 19;
+pub const B_Z: u32 = 1 << 20;
+pub const B_X: u32 = 1 << 21;
 pub const B_C: u32 = 1 << 22;
 pub const B_V: u32 = 1 << 23;
+pub const B_B: u32 = 1 << 24;
+pub const B_N: u32 = 1 << 25;
 pub const B_M: u32 = 1 << 26;
 pub const B_COMM: u32 = 1 << 27;
+pub const B_DOT: u32 = 1 << 28;
+pub const B_SLSH: u32 = 1 << 29;
 pub const B_SHFT: u32 = 1 << 30;
 
 impl NgKey {
