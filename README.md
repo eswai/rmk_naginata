@@ -9,6 +9,7 @@ RMK (Rust Mechanical Keyboard) v0.9 + 薙刀式 v18（同時打鍵かな入力�
 - `naginata-core/`: `no_std` 純粋 Rust の薙刀式 v18 エンジン（232 エントリ辞書・3 キー同時打鍵バッファ・`min_overlap_ms` ロールオーバー分離・連続シフト・編集モード・Win/Mac/Linux 切替）
 - `firmware/`: RP2040 用 RMK ファームウェア本体（USB HID、`Action::User` + `USB_REPORT_CHANNEL` 統合）
 - `scripts/elf2uf2.py`: RP2040 ELF → UF2 変換スクリプト
+- `docs/design.md`: アーキテクチャ・詳細設計文書
 
 ## テスト（PC上）
 
