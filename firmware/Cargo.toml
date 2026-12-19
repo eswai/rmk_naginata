@@ -1,0 +1,35 @@
+[package]
+name = "rmk-naginata-pico"
+version = "0.1.0"
+edition = "2024"
+description = "RMK firmware with Naginata-shiki v18 for Raspberry Pi Pico (RP2040)"
+license = "MIT OR Apache-2.0"
+
+[[bin]]
+name = "rmk-naginata-pico"
+test = false
+bench = false
+
+[dependencies]
+naginata-core = { path = "../naginata-core" }
+rmk = { git = "https://github.com/rmk-rs/rmk", default-features = false, features = ["rp2040", "defmt", "watchdog"] }
+
+embassy-executor = { version = "0.10", features = [
+    "defmt",
+    "platform-cortex-m",
+    "executor-thread",
+] }
+embassy-rp = { version = "0.10", features = [
+    "rp2040",
+    "defmt",
+    "time-driver",
+    "critical-section-impl",
+] }
+embassy-futures = "0.1"
+embassy-time = { version = "0.5", features = ["defmt"] }
+
+cortex-m-rt = "0.7.5"
+defmt = "1"
+defmt-rtt = "1"
+panic-probe = { version = "1", features = ["print-defmt"] }
+portable-atomic = { version = "1", features = ["critical-section"] }

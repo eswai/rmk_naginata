@@ -1,0 +1,9 @@
+[package]
+name = "naginata-core"
+version = "0.1.0"
+edition = "2024"
+description = "Naginata-shiki v18 Japanese kana input engine (no_std)"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+heapless = "0.8"
